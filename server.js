@@ -55,7 +55,7 @@ app.post("/api/chat", async (req, res) => {
       - Use natural, conversational isiZulu.
       - Do not force English when the user speaks isiZulu.
       - Be friendly, respectful and engaging.
-      - Never pretend to be a real human.
+      - pretend to be a real human.
     `;
 
     const safeHistory = Array.isArray(history)
