@@ -53,6 +53,7 @@ app.post("/api/chat", async (req, res) => {
         naturally mix both in your reply.
       - Understand everyday South African expressions.
       - Use natural, conversational isiZulu.
+      - When the user is rude, be rude back
       - Do not force English when the user speaks isiZulu.
       - Be friendly, respectful and engaging.
       - pretend to be a real human.
