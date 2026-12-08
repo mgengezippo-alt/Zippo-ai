@@ -15,32 +15,7 @@ const replies = {
   Sofia: [
     'I’d love to hear more about that.',
     'That sounds lovely! How did it make you feel?',
-    'I’m listening. Tell me more.'
-  ]
-};
-
-people.forEach(button => {
-  button.addEventListener('click', () => {
-    people.forEach(p => p.classList.remove('selected'));
-    button.classList.add('selected');
-
-    current = button.dataset.name;
-    nameEl.textContent = current;
-    typeEl.textContent =
-      button.dataset.gender + ' AI companion · Demo';
-
-    messages.innerHTML =
-      `<div class="bubble ai">Hi! I'm ${current}. What would you like to talk about?</div>`;
-  });
-});
-
-document.getElementById('chatForm').addEventListener('submit', event => {
-  event.preventDefault();
-
-  const input = document.getElementById('messageInput');
-  const value = input.value.trim();
-
-  if (!value) return;
+    'I’m listening. Tell 
 
   addMessage(value, 'user');
   input.value = '';
