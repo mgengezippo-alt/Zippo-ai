@@ -16,6 +16,7 @@
   </header>
 
   <main class="container">
+
     <section class="companions">
       <h2>MEET YOUR AI COMPANIONS</h2>
       <p>Who would you like to talk to?</p>
@@ -23,22 +24,49 @@
       <div class="companion-list">
         <button onclick="selectCompanion('Alex')">
           <span>A</span>
-          Alex
+          <strong id="alexDisplayName">Alex</strong>
           <small>Male · Friendly</small>
         </button>
 
         <button onclick="selectCompanion('Sofia')">
           <span>S</span>
-          Sofia
+          <strong id="sofiaDisplayName">Sofia</strong>
           <small>Female · Warm</small>
         </button>
       </div>
     </section>
 
+    <section class="companions">
+      <h2>COMPANION SETTINGS</h2>
+      <p>Give your AI companions their own names.</p>
+
+      <label for="alexNameInput">Male companion name</label>
+      <input
+        id="alexNameInput"
+        type="text"
+        placeholder="Enter a name"
+        maxlength="25"
+      >
+
+      <label for="sofiaNameInput">Female companion name</label>
+      <input
+        id="sofiaNameInput"
+        type="text"
+        placeholder="Enter a name"
+        maxlength="25"
+      >
+
+      <button onclick="saveCompanionNames()">
+        Save Names
+      </button>
+
+      <p id="settingsMessage"></p>
+    </section>
+
     <section class="chat">
-      <h2 id="companionName">Alex AI companion · Demo</h2>
+      <h2 id="companionName">Alex AI companion</h2>
+
       <div id="messages">
-        <p>● Demo</p>
         <p>Hi! I'm Alex. What would you like to talk about?</p>
       </div>
 
@@ -51,17 +79,16 @@
     <section class="video">
       <button onclick="previewCall()">▶ Preview video call</button>
       <p id="videoMessage">
-        Video calling is a preview only in this prototype.
+        Video calling is still under development.
       </p>
     </section>
+
   </main>
 
   <footer>
-    ZIPPO AI prototype · Demo replies only · Live AI coming later
+    ZIPPO AI · Your AI. Your World.
   </footer>
 
   <script src="app.js"></script>
 </body>
 </html>
-
-HTML
