@@ -5,33 +5,97 @@ let currentCompanion = "Alex";
 let conversationHistory = [];
 let sending = false;
 
+// Load saved companion names
+let companionNames = {
+  Alex: localStorage.getItem("zippoAlexName") || "Alex",
+  Sofia: localStorage.getItem("zippoSofiaName") || "Sofia"
+};
+
 const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
 const heading = document.getElementById("companionName");
 
+function getDisplayName(name) {
+  return companionNames[name] || name;
+}
+
+// Display messages using the custom companion name
 function addMessage(text, type) {
   const p = document.createElement("p");
-  p.textContent = type === "user" ? "You: " + text :
-    currentCompanion + ": " + text;
+
+  p.textContent = type === "user"
+    ? "You: " + text
+    : getDisplayName(currentCompanion) + ": " + text;
+
   messages.appendChild(p);
   messages.scrollTop = messages.scrollHeight;
+
   return p;
 }
 
+// Update names shown on the companion buttons
+function updateNameDisplays() {
+  document.getElementById("alexDisplayName").textContent =
+    getDisplayName("Alex");
+
+  document.getElementById("sofiaDisplayName").textContent =
+    getDisplayName("Sofia");
+
+  document.getElementById("alexNameInput").value =
+    getDisplayName("Alex");
+
+  document.getElementById("sofiaNameInput").value =
+    getDisplayName("Sofia");
+
+  heading.textContent =
+    getDisplayName(currentCompanion) + " AI companion";
+}
+
+// Save custom names on this phone
+function saveCompanionNames() {
+  const alexName =
+    document.getElementById("alexNameInput").value.trim();
+
+  const sofiaName =
+    document.getElementById("sofiaNameInput").value.trim();
+
+  const status = document.getElementById("settingsMessage");
+
+  if (!alexName || !sofiaName) {
+    status.textContent = "Please enter both companion names.";
+    return;
+  }
+
+  companionNames.Alex = alexName;
+  companionNames.Sofia = sofiaName;
+
+  localStorage.setItem("zippoAlexName", alexName);
+  localStorage.setItem("zippoSofiaName", sofiaName);
+
+  updateNameDisplays();
+
+  status.textContent = "Your companion names have been saved!";
+}
+
+// Select a companion using their original AI identity
 function selectCompanion(name) {
   currentCompanion = name;
   conversationHistory = [];
-  heading.textContent = name + " AI companion";
+
+  heading.textContent =
+    getDisplayName(name) + " AI companion";
+
   messages.innerHTML = "";
 
-  addMessage(
+  const greeting =
     name === "Alex"
-      ? "Sawubona! I'm Alex. Unjani?"
-      : "Sawubona! I'm Sofia. Unjani?",
-    "ai"
-  );
+      ? "Sawubona! I'm " + getDisplayName("Alex") + ". Unjani?"
+      : "Sawubona! I'm " + getDisplayName("Sofia") + ". Unjani?";
+
+  addMessage(greeting, "ai");
 }
 
+// Send messages to the AI backend
 async function sendMessage() {
   const message = input.value.trim();
 
@@ -43,12 +107,17 @@ async function sendMessage() {
   addMessage(message, "user");
   input.value = "";
 
-  const loading = addMessage("Thinking... Ngicela ulinde.", "ai");
+  const loading = addMessage(
+    "Thinking... Ngicela ulinde.",
+    "ai"
+  );
 
   try {
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         companion: currentCompanion,
         message,
@@ -59,7 +128,9 @@ async function sendMessage() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "AI connection failed");
+      throw new Error(
+        data.error || "AI connection failed"
+      );
     }
 
     loading.remove();
@@ -70,7 +141,8 @@ async function sendMessage() {
       { role: "model", text: data.reply }
     );
 
-    conversationHistory = conversationHistory.slice(-12);
+    conversationHistory =
+      conversationHistory.slice(-12);
 
   } catch (error) {
     loading.textContent = "Error: " + error.message;
@@ -81,9 +153,12 @@ async function sendMessage() {
   }
 }
 
+// Video call preview
 function previewCall() {
   document.getElementById("videoMessage").textContent =
-    "Video calling is still under development.";
+    "Real AI video calling is coming soon!";
 }
 
+// Initialise ZIPPO AI
+updateNameDisplays();
 selectCompanion("Alex");
