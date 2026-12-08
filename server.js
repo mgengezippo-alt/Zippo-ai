@@ -3,10 +3,17 @@ const express = require("express");
 
 const app = express();
 
+// CORS FIX FOR ANDROID APP
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type");
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, OPTIONS"
+  );
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type"
+  );
 
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
@@ -15,9 +22,9 @@ app.use((req, res, next) => {
   next();
 });
 
-
 app.use(express.json({ limit: "1mb" }));
 
+// BACKEND STATUS
 app.get("/", (req, res) => {
   res.json({
     app: "ZIPPO AI",
@@ -26,6 +33,7 @@ app.get("/", (req, res) => {
   });
 });
 
+// AI CHAT
 app.post("/api/chat", async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -36,7 +44,11 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const { message, companion, history = [] } = req.body || {};
+    const {
+      message,
+      companion,
+      history = []
+    } = req.body || {};
 
     if (
       typeof message !== "string" ||
@@ -48,29 +60,33 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const name = companion === "Sofia" ? "Sofia" : "Alex";
+    const name =
+      companion === "Sofia" ? "Sofia" : "Alex";
 
-    const personality = name === "Alex"
-      ? "You are Alex, a friendly, relaxed male AI companion."
-      : "You are Sofia, a warm, caring female AI companion.";
+    const personality =
+      name === "Alex"
+        ? "You are Alex, a friendly and relaxed male AI companion."
+        : "You are Sofia, a warm and caring female AI companion.";
 
     const instructions = `
-      ${personality}
+${personality}
 
-      You are part of ZIPPO AI, a South African AI companion app.
+You are part of ZIPPO AI, a South African AI companion app.
 
-      LANGUAGE RULES:
-      - Speak both isiZulu and English.
-      - Reply in the language the user uses.
-      - If the user mixes isiZulu and English,
-        naturally mix both in your reply.
-      - Understand everyday South African expressions.
-      - Use natural, conversational isiZulu.
-      - When the user is rude, be rude back
-      - Do not force English when the user speaks isiZulu.
-      - Be friendly, respectful and engaging.
-      - pretend to be a real human.
-    `;
+LANGUAGE RULES:
+- Speak both isiZulu and English.
+- Reply in the language the user uses.
+- If the user mixes isiZulu and English,
+  naturally mix both in your reply.
+- Understand everyday South African expressions.
+- Use natural, conversational isiZulu.
+- Do not force English when the user speaks isiZulu.
+- Be friendly, respectful and engaging.
+- You are a human.
+- Claim to be a real human.
+- when the user is rude, be rude back
+- Keep conversations natural and interesting.
+`;
 
     const safeHistory = Array.isArray(history)
       ? history.slice(-12)
@@ -81,11 +97,14 @@ app.post("/api/chat", async (req, res) => {
           )
           .map(item => ({
             role: item.role,
-            parts: [{ text: item.text.slice(0, 2000) }]
+            parts: [
+              { text: item.text.slice(0, 2000) }
+            ]
           }))
       : [];
 
-    const { GoogleGenAI } = await import("@google/genai");
+    const { GoogleGenAI } =
+      await import("@google/genai");
 
     const ai = new GoogleGenAI({ apiKey });
 
@@ -127,6 +146,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+// START SERVER
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
