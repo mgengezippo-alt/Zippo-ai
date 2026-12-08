@@ -1,7 +1,67 @@
-ZIPPO AI
-Your AI companion
 
-Meet your AI companions
-Who would you like to talk to?
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b16">
+  <title>ZIPPO AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-Alex - Male Sofia - Female
+  <header class="header">
+    <h1>Z ZIPPO AI</h1>
+    <p>Your AI companion</p>
+  </header>
+
+  <main class="container">
+    <section class="companions">
+      <h2>MEET YOUR AI COMPANIONS</h2>
+      <p>Who would you like to talk to?</p>
+
+      <div class="companion-list">
+        <button onclick="selectCompanion('Alex')">
+          <span>A</span>
+          Alex
+          <small>Male · Friendly</small>
+        </button>
+
+        <button onclick="selectCompanion('Sofia')">
+          <span>S</span>
+          Sofia
+          <small>Female · Warm</small>
+        </button>
+      </div>
+    </section>
+
+    <section class="chat">
+      <h2 id="companionName">Alex AI companion · Demo</h2>
+      <div id="messages">
+        <p>● Demo</p>
+        <p>Hi! I'm Alex. What would you like to talk about?</p>
+      </div>
+
+      <div class="chat-input">
+        <input id="messageInput" placeholder="Type a message...">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </section>
+
+    <section class="video">
+      <button onclick="previewCall()">▶ Preview video call</button>
+      <p id="videoMessage">
+        Video calling is a preview only in this prototype.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    ZIPPO AI prototype · Demo replies only · Live AI coming later
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
+HTML
