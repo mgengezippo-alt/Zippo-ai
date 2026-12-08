@@ -1,11 +1,18 @@
 
 const API_URL = "https://zippo-ai.onrender.com/api/chat";
+const API_BASE = "https://zippo-ai.onrender.com/api";
+
+// Supabase project connection
+const SUPABASE_URL = "https://coninfldumhxnrkiamyz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_mCvlr2J_Yz_LPyU9JGDQsA_mUsCSxO2";
 
 let currentCompanion = "Alex";
 let conversationHistory = [];
 let sending = false;
+let ownerAccessToken = localStorage.getItem("zippoOwnerAccessToken") || "";
+let ownerRefreshToken = localStorage.getItem("zippoOwnerRefreshToken") || "";
 
-// Load saved companion names
 let companionNames = {
   Alex: localStorage.getItem("zippoAlexName") || "Alex",
   Sofia: localStorage.getItem("zippoSofiaName") || "Sofia"
@@ -15,11 +22,33 @@ const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
 const heading = document.getElementById("companionName");
 
+// General helpers
+function getElement(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, value) {
+  const element = getElement(id);
+  if (element) element.textContent = value;
+}
+
 function getDisplayName(name) {
   return companionNames[name] || name;
 }
 
-// Display messages using the custom companion name
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || data.message || "Request failed. Please try again."
+    );
+  }
+
+  return data;
+}
+
+// Chat messages
 function addMessage(text, type) {
   const p = document.createElement("p");
 
@@ -33,36 +62,41 @@ function addMessage(text, type) {
   return p;
 }
 
-// Update names shown on the companion buttons
+// Companion names
 function updateNameDisplays() {
-  document.getElementById("alexDisplayName").textContent =
-    getDisplayName("Alex");
+  if (getElement("alexDisplayName")) {
+    getElement("alexDisplayName").textContent = getDisplayName("Alex");
+  }
 
-  document.getElementById("sofiaDisplayName").textContent =
-    getDisplayName("Sofia");
+  if (getElement("sofiaDisplayName")) {
+    getElement("sofiaDisplayName").textContent = getDisplayName("Sofia");
+  }
 
-  document.getElementById("alexNameInput").value =
-    getDisplayName("Alex");
+  if (getElement("alexNameInput")) {
+    getElement("alexNameInput").value = getDisplayName("Alex");
+  }
 
-  document.getElementById("sofiaNameInput").value =
-    getDisplayName("Sofia");
+  if (getElement("sofiaNameInput")) {
+    getElement("sofiaNameInput").value = getDisplayName("Sofia");
+  }
 
-  heading.textContent =
-    getDisplayName(currentCompanion) + " AI companion";
+  if (heading) {
+    heading.textContent =
+      getDisplayName(currentCompanion) + " AI companion";
+  }
 }
 
-// Save custom names on this phone
 function saveCompanionNames() {
-  const alexName =
-    document.getElementById("alexNameInput").value.trim();
+  const alexInput = getElement("alexNameInput");
+  const sofiaInput = getElement("sofiaNameInput");
 
-  const sofiaName =
-    document.getElementById("sofiaNameInput").value.trim();
+  if (!alexInput || !sofiaInput) return;
 
-  const status = document.getElementById("settingsMessage");
+  const alexName = alexInput.value.trim();
+  const sofiaName = sofiaInput.value.trim();
 
   if (!alexName || !sofiaName) {
-    status.textContent = "Please enter both companion names.";
+    setText("settingsMessage", "Please enter both companion names.");
     return;
   }
 
@@ -73,19 +107,20 @@ function saveCompanionNames() {
   localStorage.setItem("zippoSofiaName", sofiaName);
 
   updateNameDisplays();
-
-  status.textContent = "Your companion names have been saved!";
+  setText("settingsMessage", "Your companion names have been saved!");
 }
 
-// Select a companion using their original AI identity
 function selectCompanion(name) {
+  if (!["Alex", "Sofia"].includes(name)) return;
+
   currentCompanion = name;
   conversationHistory = [];
 
-  heading.textContent =
-    getDisplayName(name) + " AI companion";
+  if (heading) {
+    heading.textContent = getDisplayName(name) + " AI companion";
+  }
 
-  messages.innerHTML = "";
+  if (messages) messages.innerHTML = "";
 
   const greeting =
     name === "Alex"
@@ -95,8 +130,10 @@ function selectCompanion(name) {
   addMessage(greeting, "ai");
 }
 
-// Send messages to the AI backend
+// Send messages to ZIPPO AI
 async function sendMessage() {
+  if (!input || !messages) return;
+
   const message = input.value.trim();
 
   if (!message || sending) return;
@@ -125,12 +162,10 @@ async function sendMessage() {
       })
     });
 
-    const data = await response.json();
+    const data = await readResponse(response);
 
-    if (!response.ok) {
-      throw new Error(
-        data.error || "AI connection failed"
-      );
+    if (!data.reply) {
+      throw new Error("The AI did not return a reply.");
     }
 
     loading.remove();
@@ -141,8 +176,7 @@ async function sendMessage() {
       { role: "model", text: data.reply }
     );
 
-    conversationHistory =
-      conversationHistory.slice(-12);
+    conversationHistory = conversationHistory.slice(-12);
 
   } catch (error) {
     loading.textContent = "Error: " + error.message;
@@ -155,10 +189,381 @@ async function sendMessage() {
 
 // Video call preview
 function previewCall() {
-  document.getElementById("videoMessage").textContent =
-    "Real AI video calling is coming soon!";
+  setText(
+    "videoMessage",
+    "Real AI video calling is coming soon!"
+  );
+}
+
+// OWNER LOGIN
+function showOwnerLogin() {
+  const section = getElement("ownerLoginSection");
+  if (section) section.hidden = false;
+
+  const email = getElement("ownerEmail");
+  if (email) email.focus();
+}
+
+function hideOwnerLogin() {
+  const section = getElement("ownerLoginSection");
+  if (section) section.hidden = true;
+}
+
+function saveOwnerTokens(data) {
+  ownerAccessToken = data.access_token || "";
+  ownerRefreshToken = data.refresh_token || "";
+
+  if (ownerAccessToken) {
+    localStorage.setItem(
+      "zippoOwnerAccessToken",
+      ownerAccessToken
+    );
+  }
+
+  if (ownerRefreshToken) {
+    localStorage.setItem(
+      "zippoOwnerRefreshToken",
+      ownerRefreshToken
+    );
+  }
+}
+
+async function ownerLogin() {
+  const email = getElement("ownerEmail")?.value.trim();
+  const password = getElement("ownerPassword")?.value;
+
+  if (!email || !password) {
+    setText("ownerLoginMessage", "Enter your email and password.");
+    return;
+  }
+
+  setText("ownerLoginMessage", "Signing in...");
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/auth/v1/token?grant_type=password",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY
+        },
+        body: JSON.stringify({ email, password })
+      }
+    );
+
+    const data = await readResponse(response);
+
+    if (!data.access_token) {
+      throw new Error("Login did not return an access token.");
+    }
+
+    saveOwnerTokens(data);
+
+    if (getElement("ownerPassword")) {
+      getElement("ownerPassword").value = "";
+    }
+
+    setText("ownerLoginMessage", "Login successful!");
+
+    const loginSection = getElement("ownerLoginSection");
+    const adminPanel = getElement("ownerAdminPanel");
+
+    if (loginSection) loginSection.hidden = true;
+    if (adminPanel) adminPanel.hidden = false;
+
+    await loadAdminPersonalities();
+
+  } catch (error) {
+    setText("ownerLoginMessage", "Login failed: " + error.message);
+  }
+}
+
+// Refresh expired owner access tokens
+async function refreshOwnerToken() {
+  if (!ownerRefreshToken) return false;
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY
+        },
+        body: JSON.stringify({
+          refresh_token: ownerRefreshToken
+        })
+      }
+    );
+
+    const data = await readResponse(response);
+
+    if (!data.access_token) return false;
+
+    saveOwnerTokens(data);
+    return true;
+
+  } catch {
+    return false;
+  }
+}
+
+// Secure request to owner-only backend endpoints
+async function ownerRequest(path, options = {}, retry = true) {
+  if (!ownerAccessToken) {
+    throw new Error("Please log in as the owner first.");
+  }
+
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+      "Authorization": "Bearer " + ownerAccessToken
+    }
+  });
+
+  if (response.status === 401 && retry) {
+    const refreshed = await refreshOwnerToken();
+
+    if (refreshed) {
+      return ownerRequest(path, options, false);
+    }
+
+    ownerLogout();
+    throw new Error("Your session expired. Please log in again.");
+  }
+
+  return readResponse(response);
+}
+
+// OWNER ADMIN PANEL
+async function loadAdminPersonalities() {
+  const list = getElement("adminPersonalities");
+
+  setText("adminMessage", "Loading personalities...");
+
+  try {
+    const data = await ownerRequest("/admin/personalities");
+
+    const personalities = Array.isArray(data)
+      ? data
+      : data.personalities || data.data || [];
+
+    if (!list) return;
+
+    list.innerHTML = "";
+
+    if (!personalities.length) {
+      list.textContent = "No personalities found.";
+      setText("adminMessage", "");
+      return;
+    }
+
+    personalities.forEach(personality => {
+      const card = document.createElement("div");
+      card.className = "admin-personality";
+
+      const title = document.createElement("h3");
+      title.textContent =
+        personality.personality_name || "Unnamed personality";
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Companion: " + (personality.companion_key || "") +
+        " | " +
+        (personality.is_available ? "Published" : "Unpublished") +
+        " | " +
+        (personality.is_active ? "Active" : "Inactive");
+
+      const description = document.createElement("textarea");
+      description.value = personality.description || "";
+      description.placeholder = "Personality description";
+
+      const instructions = document.createElement("textarea");
+      instructions.value = personality.instructions || "";
+      instructions.placeholder = "AI instructions";
+
+      const name = document.createElement("input");
+      name.value = personality.personality_name || "";
+      name.placeholder = "Personality name";
+
+      const availableLabel = document.createElement("label");
+      const available = document.createElement("input");
+      available.type = "checkbox";
+      available.checked = Boolean(personality.is_available);
+
+      availableLabel.appendChild(available);
+      availableLabel.appendChild(
+        document.createTextNode(" Published and available")
+      );
+
+      const saveButton = document.createElement("button");
+      saveButton.textContent = "Save changes";
+      saveButton.addEventListener("click", async () => {
+        try {
+          await ownerRequest(
+            "/admin/personalities/" + encodeURIComponent(personality.id),
+            {
+              method: "PATCH",
+              body: JSON.stringify({
+                personality_name: name.value.trim(),
+                description: description.value.trim(),
+                instructions: instructions.value.trim(),
+                is_available: available.checked
+              })
+            }
+          );
+
+          setText("adminMessage", "Personality updated successfully.");
+          await loadAdminPersonalities();
+
+        } catch (error) {
+          setText("adminMessage", error.message);
+        }
+      });
+
+      const activateButton = document.createElement("button");
+      activateButton.textContent = "Make active";
+      activateButton.addEventListener("click", async () => {
+        try {
+          await ownerRequest(
+            "/admin/personalities/" +
+              encodeURIComponent(personality.id) +
+              "/activate",
+            { method: "POST", body: JSON.stringify({}) }
+          );
+
+          setText("adminMessage", "Active personality updated.");
+          await loadAdminPersonalities();
+
+        } catch (error) {
+          setText("adminMessage", error.message);
+        }
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", async () => {
+        if (!confirm("Are you sure you want to delete this personality?")) {
+          return;
+        }
+
+        try {
+          await ownerRequest(
+            "/admin/personalities/" + encodeURIComponent(personality.id),
+            { method: "DELETE" }
+          );
+
+          setText("adminMessage", "Personality deleted.");
+          await loadAdminPersonalities();
+
+        } catch (error) {
+          setText("adminMessage", error.message);
+        }
+      });
+
+      card.appendChild(title);
+      card.appendChild(details);
+      card.appendChild(name);
+      card.appendChild(description);
+      card.appendChild(instructions);
+      card.appendChild(availableLabel);
+      card.appendChild(saveButton);
+      card.appendChild(activateButton);
+      card.appendChild(deleteButton);
+
+      list.appendChild(card);
+    });
+
+    setText("adminMessage", "Personalities loaded.");
+
+  } catch (error) {
+    setText("adminMessage", error.message);
+  }
+}
+
+// Create a new personality
+async function createPersonality() {
+  const companion = getElement("personalityCompanion")?.value;
+  const name = getElement("personalityName")?.value.trim();
+  const description =
+    getElement("personalityDescription")?.value.trim();
+  const instructions =
+    getElement("personalityInstructions")?.value.trim();
+  const available =
+    getElement("personalityAvailable")?.checked ?? true;
+
+  if (!companion || !name || !description || !instructions) {
+    setText("adminMessage", "Please complete all personality fields.");
+    return;
+  }
+
+  setText("adminMessage", "Creating personality...");
+
+  try {
+    await ownerRequest("/admin/personalities", {
+      method: "POST",
+      body: JSON.stringify({
+        companion_key: companion,
+        personality_name: name,
+        description,
+        instructions,
+        is_available: available
+      })
+    });
+
+    if (getElement("personalityName")) {
+      getElement("personalityName").value = "";
+    }
+
+    if (getElement("personalityDescription")) {
+      getElement("personalityDescription").value = "";
+    }
+
+    if (getElement("personalityInstructions")) {
+      getElement("personalityInstructions").value = "";
+    }
+
+    setText("adminMessage", "New personality created successfully!");
+
+    await loadAdminPersonalities();
+
+  } catch (error) {
+    setText("adminMessage", "Could not create personality: " + error.message);
+  }
+}
+
+// OWNER LOGOUT
+function ownerLogout() {
+  ownerAccessToken = "";
+  ownerRefreshToken = "";
+
+  localStorage.removeItem("zippoOwnerAccessToken");
+  localStorage.removeItem("zippoOwnerRefreshToken");
+
+  const adminPanel = getElement("ownerAdminPanel");
+  if (adminPanel) adminPanel.hidden = true;
+
+  const loginSection = getElement("ownerLoginSection");
+  if (loginSection) loginSection.hidden = false;
+
+  setText("ownerLoginMessage", "You have been logged out.");
+  setText("adminMessage", "");
 }
 
 // Initialise ZIPPO AI
 updateNameDisplays();
 selectCompanion("Alex");
+
+// Restore the owner panel if a saved session exists
+if (ownerAccessToken) {
+  const adminPanel = getElement("ownerAdminPanel");
+
+  if (adminPanel) {
+    adminPanel.hidden = false;
+    loadAdminPersonalities();
+  }
+}
