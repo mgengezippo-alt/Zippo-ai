@@ -5,206 +5,126 @@
 
 body {
   margin: 0;
-  background: #0b1020;
-  color: #f7f8ff;
-  font-family: system-ui, sans-serif;
-}
-
-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 22px 20px;
-  background: #111a31;
-  border-bottom: 1px solid #27314d;
-}
-
-.logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, #8b5cf6, #28c5d8);
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  font-weight: 900;
-}
-
-h1 {
-  font-size: 19px;
-  margin: 0;
-}
-
-header p {
-  margin: 2px 0 0;
-  color: #aab4d0;
-  font-size: 12px;
-}
-
-main {
-  max-width: 680px;
-  margin: auto;
-  padding: 24px 18px;
-}
-
-.eyebrow {
-  color: #9e8bff;
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  font-weight: 800;
-}
-
-.welcome h2 {
-  font-size: 27px;
-  margin: 10px 0;
-}
-
-.welcome p,
-.note {
-  color: #aab4d0;
-  font-size: 14px;
-}
-
-.people {
-  display: flex;
-  gap: 12px;
-  margin: 22px 0;
-}
-
-.person {
-  flex: 1;
-  border: 1px solid #303b5d;
-  border-radius: 18px;
-  background: #141d35;
+  font-family: Arial, sans-serif;
+  background: #090b16;
   color: white;
-  padding: 15px;
+}
+
+.header {
+  padding: 22px;
+  background: #11152a;
+  border-bottom: 1px solid #292e49;
+}
+
+.header h1 {
+  margin: 0;
+  color: #8b7cff;
+  font-size: 25px;
+}
+
+.header p {
+  color: #a8aec8;
+}
+
+.container {
+  width: 92%;
+  max-width: 700px;
+  margin: 25px auto;
+}
+
+.companions, .chat, .video {
+  background: #151a30;
+  border: 1px solid #292f4d;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+h2 {
+  font-size: 17px;
+  color: #a99cff;
+}
+
+.companions p {
+  color: #aab0c9;
+}
+
+.companion-list {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-direction: column;
+  gap: 12px;
 }
 
-.person.selected {
-  border: 2px solid #9b85ff;
-  background: #1d2344;
+.companion-list button {
+  flex: 1;
+  background: #222946;
+  color: white;
+  border: 1px solid #444d75;
+  border-radius: 12px;
+  padding: 18px 8px;
+  font-size: 16px;
 }
 
-.avatar {
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 28px;
-  font-weight: 800;
-}
-
-.male {
-  background: linear-gradient(135deg, #2378a9, #54c4ce);
-}
-
-.female {
-  background: linear-gradient(135deg, #a64c9e, #f0a0b8);
-}
-
-.person small {
-  color: #aab4d0;
-}
-
-.chat {
-  background: #141d35;
-  border: 1px solid #303b5d;
-  border-radius: 20px;
-  padding: 16px;
-}
-
-.chat-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #303b5d;
-  padding-bottom: 13px;
-}
-
-.chat-head small {
+.companion-list span {
   display: block;
-  color: #aab4d0;
-  margin-top: 3px;
+  font-size: 25px;
+  color: #a99cff;
+  margin-bottom: 8px;
 }
 
-.online {
-  font-size: 12px;
-  color: #7ce2b2;
+.companion-list small {
+  display: block;
+  margin-top: 7px;
+  color: #aab0c9;
 }
 
-.messages {
-  height: 220px;
-  overflow: auto;
-  padding: 15px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+#messages {
+  background: #0c1021;
+  padding: 15px;
+  min-height: 120px;
+  border-radius: 10px;
+  color: white;
 }
 
-.bubble {
-  padding: 11px 14px;
-  border-radius: 15px;
-  max-width: 85%;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.ai {
-  background: #263252;
-  align-self: flex-start;
-}
-
-.user {
-  background: #6650c9;
-  align-self: flex-end;
-}
-
-form {
+.chat-input {
   display: flex;
   gap: 8px;
+  margin-top: 12px;
 }
 
 input {
-  min-width: 0;
   flex: 1;
-  border: 1px solid #3b4768;
-  border-radius: 12px;
-  background: #0d1428;
-  color: white;
+  min-width: 0;
   padding: 13px;
-  font-size: 14px;
-}
-
-form button,
-.call {
-  border: 0;
-  border-radius: 12px;
-  background: #8b70f5;
+  border-radius: 9px;
+  border: 1px solid #444d75;
+  background: #0c1021;
   color: white;
-  padding: 0 18px;
-  font-weight: 700;
 }
 
-.call {
-  width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  background: #168b82;
+button {
+  cursor: pointer;
 }
 
-.note {
+.chat-input button, .video button {
+  background: #7563f5;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 18px;
+}
+
+.video {
   text-align: center;
-  font-size: 12px;
+}
+
+#videoMessage {
+  color: #aab0c9;
+  font-size: 13px;
 }
 
 footer {
   text-align: center;
-  color: #7783a3;
-  font-size: 11px;
-  margin: 22px 0;
+  padding: 20px;
+  color: #858ba7;
+  font-size: 12px;
 }
