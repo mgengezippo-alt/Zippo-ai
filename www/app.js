@@ -18,6 +18,8 @@ let handsFreeMode = false;
 let voiceSessionId = 0;
 let voiceRestartTimer = null;
 
+let cameraStream = null;
+
 let ownerAccessToken =
   localStorage.getItem("zippoOwnerAccessToken") || "";
 
@@ -227,8 +229,6 @@ async function speakReply(text, onFinished) {
 
     let language = selectedLanguage;
 
-    // Check whether the selected language is supported.
-
     try {
       const languageCheck =
         await TextToSpeech.isLanguageSupported({
@@ -264,10 +264,7 @@ async function speakReply(text, onFinished) {
         }
       }
     } catch (languageError) {
-      console.warn(
-        "Language check warning:",
-        languageError
-      );
+      console.warn("Language check warning:", languageError);
     }
 
     setVoiceStatus(
@@ -325,7 +322,6 @@ async function startVoiceInput() {
 
     if (permission.speechRecognition !== "granted") {
       setVoiceStatus("Requesting microphone permission...");
-
       permission = await SpeechRecognition.requestPermissions();
     }
 
@@ -396,9 +392,7 @@ async function listenForNextTurn(sessionId) {
 
     if (input) {
       input.value = spokenText;
-
       setVoiceStatus("You said: " + spokenText);
-
       await sendMessage();
     } else {
       setVoiceStatus("Chat input is unavailable.");
@@ -509,8 +503,6 @@ async function sendMessage() {
 
     conversationHistory = conversationHistory.slice(-12);
 
-    // Speak the AI response using native Text-to-Speech.
-
     speakReply(data.reply, () => {
       if (handsFreeMode) {
         scheduleVoiceListening(voiceSessionId);
@@ -531,12 +523,109 @@ async function sendMessage() {
   }
 }
 
-// VIDEO CALL PREVIEW
+// =================================
+// ZIPPO AI CAMERA ENGINE
+// =================================
+
+async function startCamera() {
+  const video = getElement("cameraPreview");
+
+  if (!video) {
+    setText("videoMessage", "Camera preview screen was not found.");
+    return;
+  }
+
+  if (!navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia) {
+    setText(
+      "videoMessage",
+      "Camera access is not supported in this app environment."
+    );
+    return;
+  }
+
+  try {
+    setText("videoMessage", "Requesting camera permission...");
+
+    // Stop an existing camera before starting another one.
+    stopCamera(false);
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: "user",
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    });
+
+    video.srcObject = cameraStream;
+
+    await video.play();
+
+    setText(
+      "videoMessage",
+      "Camera is on. You are seeing your live camera preview."
+    );
+
+  } catch (error) {
+    console.error("ZIPPO AI camera error:", error);
+
+    if (error.name === "NotAllowedError" ||
+        error.name === "PermissionDeniedError") {
+      setText(
+        "videoMessage",
+        "Camera permission was denied. Please allow camera access in Android settings."
+      );
+    } else if (error.name === "NotFoundError") {
+      setText(
+        "videoMessage",
+        "No front camera was found on this device."
+      );
+    } else {
+      setText(
+        "videoMessage",
+        "Could not start camera: " +
+        (error.message || "Please try again.")
+      );
+    }
+
+    cameraStream = null;
+  }
+}
+
+function stopCamera(showMessage = true) {
+  const video = getElement("cameraPreview");
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => {
+      track.stop();
+    });
+
+    cameraStream = null;
+  }
+
+  if (video) {
+    video.pause();
+    video.srcObject = null;
+  }
+
+  if (showMessage) {
+    setText("videoMessage", "Your camera is off.");
+  }
+}
+
+// Stop the camera when the app page is closed or navigated away from.
+window.addEventListener("pagehide", () => {
+  stopCamera(false);
+});
+
+// VIDEO CALL PREVIEW - KEPT FOR COMPATIBILITY
 
 function previewCall() {
   setText(
     "videoMessage",
-    "Real AI video calling is coming soon!"
+    "Real AI video calling is being developed."
   );
 }
 
@@ -918,6 +1007,8 @@ Object.assign(window, {
   stopSpeaking,
   sendMessage,
   previewCall,
+  startCamera,
+  stopCamera,
   showOwnerLogin,
   hideOwnerLogin,
   ownerLogin,
