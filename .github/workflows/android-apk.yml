@@ -31,6 +31,30 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
+      - name: Add microphone permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+
+          if permission not in content:
+              start = content.find("<manifest")
+              end = content.find(">", start)
+
+              if start == -1 or end == -1:
+                  raise SystemExit("Could not find manifest opening tag")
+
+              content = content[:end + 1] + "\n    " + permission + content[end + 1:]
+              manifest.write_text(content)
+
+          print("Microphone permission added successfully")
+
+          PY
+
       - name: Sync app files
         run: npx cap sync android
 
