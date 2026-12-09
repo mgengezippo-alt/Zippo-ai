@@ -1,5 +1,6 @@
 
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
 
 const API_URL = "https://zippo-ai.onrender.com/api/chat";
 const API_BASE = "https://zippo-ai.onrender.com/api";
@@ -185,9 +186,11 @@ function scheduleVoiceListening(sessionId) {
   }, 900);
 }
 
-// SPEAK AI REPLIES
+// =================================
+// NATIVE ANDROID TEXT-TO-SPEECH
+// =================================
 
-function speakReply(text, onFinished) {
+async function speakReply(text, onFinished) {
   const speakCheckbox = getElement("speakReplies");
 
   let finished = false;
@@ -202,60 +205,96 @@ function speakReply(text, onFinished) {
   }
 
   if (!speakCheckbox || !speakCheckbox.checked) {
+    setVoiceStatus("Voice replies are switched off.");
     finishSpeaking();
     return;
   }
 
-  if (!("speechSynthesis" in window)) {
-    setVoiceStatus("Voice playback is not supported on this device.");
+  if (!text || !text.trim()) {
     finishSpeaking();
     return;
   }
 
-  window.speechSynthesis.cancel();
-
-  const language =
-    getElement("voiceLanguage")?.value || "en-ZA";
-
-  const speech = new SpeechSynthesisUtterance(text);
-
-  speech.lang = language;
-  speech.rate = 1;
-  speech.pitch = currentCompanion === "Sofia" ? 1.05 : 0.95;
-
-  const voices = window.speechSynthesis.getVoices();
-
-  const matchingVoice =
-    voices.find(voice =>
-      voice.lang.toLowerCase() === language.toLowerCase()
-    ) ||
-    voices.find(voice =>
-      voice.lang.toLowerCase().startsWith(
-        language.split("-")[0].toLowerCase()
-      )
+  try {
+    setVoiceStatus(
+      getDisplayName(currentCompanion) + " is preparing to speak..."
     );
 
-  if (matchingVoice) {
-    speech.voice = matchingVoice;
-  }
+    await TextToSpeech.stop();
 
-  speech.onstart = () => {
-    setVoiceStatus(getDisplayName(currentCompanion) + " is speaking...");
-  };
+    const selectedLanguage =
+      getElement("voiceLanguage")?.value || "en-ZA";
 
-  speech.onend = () => {
+    let language = selectedLanguage;
+
+    // Check whether the selected language is supported.
+
+    try {
+      const languageCheck =
+        await TextToSpeech.isLanguageSupported({
+          lang: selectedLanguage
+        });
+
+      if (!languageCheck.supported) {
+        const fallbackLanguages = [
+          "en-ZA",
+          "en-GB",
+          "en-US"
+        ];
+
+        let foundLanguage = false;
+
+        for (const fallback of fallbackLanguages) {
+          const check =
+            await TextToSpeech.isLanguageSupported({
+              lang: fallback
+            });
+
+          if (check.supported) {
+            language = fallback;
+            foundLanguage = true;
+            break;
+          }
+        }
+
+        if (!foundLanguage) {
+          throw new Error(
+            "No supported English voice was found on this device."
+          );
+        }
+      }
+    } catch (languageError) {
+      console.warn(
+        "Language check warning:",
+        languageError
+      );
+    }
+
+    setVoiceStatus(
+      getDisplayName(currentCompanion) + " is speaking..."
+    );
+
+    await TextToSpeech.speak({
+      text: text,
+      lang: language,
+      rate: 1.0,
+      pitch: currentCompanion === "Sofia" ? 1.08 : 0.95,
+      volume: 1.0
+    });
+
     setVoiceStatus("AI finished speaking.");
 
+  } catch (error) {
+    console.error("ZIPPO AI native speech error:", error);
+
+    setVoiceStatus(
+      "Voice playback error: " +
+      (error?.message || "Check your Android Text-to-Speech settings.")
+    );
+
+  } finally {
     finishSpeaking();
-  };
-
-  speech.onerror = () => {
-    setVoiceStatus("Could not play the AI voice.");
-
-    finishSpeaking();
-  };
-
-  window.speechSynthesis.speak(speech);
+  }
 }
 
 // START HANDS-FREE CONVERSATION
@@ -411,9 +450,11 @@ async function stopVoiceInput(silent = false) {
 
 // STOP AI VOICE
 
-function stopSpeaking() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+async function stopSpeaking() {
+  try {
+    await TextToSpeech.stop();
+  } catch (error) {
+    console.warn("Text-to-speech stop:", error);
   }
 
   setVoiceStatus("AI voice stopped.");
@@ -467,6 +508,8 @@ async function sendMessage() {
     );
 
     conversationHistory = conversationHistory.slice(-12);
+
+    // Speak the AI response using native Text-to-Speech.
 
     speakReply(data.reply, () => {
       if (handsFreeMode) {
