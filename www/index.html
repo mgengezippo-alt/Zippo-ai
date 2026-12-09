@@ -28,6 +28,50 @@
       border: 3px solid #b99a5b;
       box-shadow: 0 0 25px rgba(185,154,91,0.3);
       background: #292033;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* ZIPPO AI SPEAKING ANIMATION */
+
+    .call-avatar.avatar-speaking {
+      animation: zippoSpeaking 1.2s ease-in-out infinite;
+      border-color: #f5d58a;
+    }
+
+    @keyframes zippoSpeaking {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow:
+          0 0 20px rgba(185,154,91,0.4),
+          0 0 35px rgba(185,154,91,0.15);
+      }
+
+      50% {
+        transform: scale(1.045);
+        box-shadow:
+          0 0 30px rgba(245,213,138,0.8),
+          0 0 55px rgba(185,154,91,0.45);
+      }
+    }
+
+    .call-companion-name {
+      transition: color 0.3s ease;
+    }
+
+    .call-companion-name.companion-speaking {
+      color: #f5d58a;
+      text-shadow: 0 0 12px rgba(245,213,138,0.7);
+      animation: zippoNameGlow 1.2s ease-in-out infinite;
+    }
+
+    @keyframes zippoNameGlow {
+      0%, 100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.7;
+      }
     }
 
     .call-camera {
@@ -69,6 +113,13 @@
     .call-status {
       color: #d6bd8a;
       margin-top: 15px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .call-avatar.avatar-speaking,
+      .call-companion-name.companion-speaking {
+        animation: none;
+      }
     }
   </style>
 </head>
@@ -133,7 +184,7 @@
         alt="ZIPPO AI companion Alex"
       >
 
-      <h3 id="callCompanionName">Alex</h3>
+      <h3 id="callCompanionName" class="call-companion-name">Alex</h3>
 
       <p>YOUR AI. YOUR WORLD.</p>
 
@@ -356,10 +407,8 @@
       }
     }
 
-    // Set the correct portrait when the page loads.
     updateCallCompanionDisplay();
 
-    // Watch for companion changes.
     const companionObserver = new MutationObserver(
       updateCallCompanionDisplay
     );
@@ -375,7 +424,6 @@
       });
     }
 
-    // Update the portrait after custom names are saved.
     const saveNamesButton = document.querySelector(
       'button[onclick="saveCompanionNames()"]'
     );
