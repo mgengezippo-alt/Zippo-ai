@@ -19,6 +19,9 @@ let voiceSessionId = 0;
 let voiceRestartTimer = null;
 
 let cameraStream = null;
+let speakingAnimationTimer = null;
+
+// OWNER SESSION
 
 let ownerAccessToken =
   localStorage.getItem("zippoOwnerAccessToken") || "";
@@ -60,6 +63,29 @@ async function readResponse(response) {
   }
 
   return data;
+}
+
+// COMPANION SPEAKING ANIMATION
+
+function setCompanionSpeaking(isSpeaking) {
+  const avatar = getElement("callAvatar");
+  const callName = getElement("callCompanionName");
+
+  if (avatar) {
+    avatar.classList.toggle("avatar-speaking", isSpeaking);
+  }
+
+  if (callName) {
+    callName.classList.toggle("companion-speaking", isSpeaking);
+  }
+
+  clearTimeout(speakingAnimationTimer);
+
+  if (isSpeaking) {
+    speakingAnimationTimer = setTimeout(() => {
+      setCompanionSpeaking(false);
+    }, 120000);
+  }
 }
 
 // CHAT MESSAGES
@@ -139,6 +165,8 @@ function selectCompanion(name, initialLoad = false) {
     stopSpeaking();
   }
 
+  setCompanionSpeaking(false);
+
   currentCompanion = name;
   conversationHistory = [];
 
@@ -201,6 +229,8 @@ async function speakReply(text, onFinished) {
     if (finished) return;
     finished = true;
 
+    setCompanionSpeaking(false);
+
     if (typeof onFinished === "function") {
       onFinished();
     }
@@ -218,6 +248,8 @@ async function speakReply(text, onFinished) {
   }
 
   try {
+    setCompanionSpeaking(false);
+
     setVoiceStatus(
       getDisplayName(currentCompanion) + " is preparing to speak..."
     );
@@ -270,6 +302,8 @@ async function speakReply(text, onFinished) {
     setVoiceStatus(
       getDisplayName(currentCompanion) + " is speaking..."
     );
+
+    setCompanionSpeaking(true);
 
     await TextToSpeech.speak({
       text: text,
@@ -445,6 +479,8 @@ async function stopVoiceInput(silent = false) {
 // STOP AI VOICE
 
 async function stopSpeaking() {
+  setCompanionSpeaking(false);
+
   try {
     await TextToSpeech.stop();
   } catch (error) {
@@ -547,7 +583,6 @@ async function startCamera() {
   try {
     setText("videoMessage", "Requesting camera permission...");
 
-    // Stop an existing camera before starting another one.
     stopCamera(false);
 
     cameraStream = await navigator.mediaDevices.getUserMedia({
@@ -615,12 +650,14 @@ function stopCamera(showMessage = true) {
   }
 }
 
-// Stop the camera when the app page is closed or navigated away from.
+// STOP CAMERA WHEN APP PAGE CLOSES
+
 window.addEventListener("pagehide", () => {
   stopCamera(false);
+  setCompanionSpeaking(false);
 });
 
-// VIDEO CALL PREVIEW - KEPT FOR COMPATIBILITY
+// VIDEO CALL PREVIEW
 
 function previewCall() {
   setText(
@@ -997,7 +1034,7 @@ function ownerLogout() {
   setText("adminMessage", "");
 }
 
-// MAKE HTML BUTTON FUNCTIONS AVAILABLE AFTER ESBUILD
+// MAKE HTML BUTTON FUNCTIONS AVAILABLE
 
 Object.assign(window, {
   selectCompanion,
