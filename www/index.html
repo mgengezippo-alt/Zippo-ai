@@ -118,10 +118,37 @@
       </p>
     </section>
 
+    <!-- ZIPPO AI CAMERA FOUNDATION -->
     <section class="video">
-      <button onclick="previewCall()">▶ Preview video call</button>
+      <h2>🎥 ZIPPO AI VIDEO CALL</h2>
+      <p>Start a video session with your AI companion.</p>
+
+      <video
+        id="cameraPreview"
+        autoplay
+        muted
+        playsinline
+        style="width:100%; max-width:400px; border-radius:15px; background:#000;"
+      ></video>
+
+      <div class="video-controls">
+        <button
+          type="button"
+          onclick="startCamera()"
+        >
+          📷 Start Camera
+        </button>
+
+        <button
+          type="button"
+          onclick="stopCamera()"
+        >
+          Stop Camera
+        </button>
+      </div>
+
       <p id="videoMessage">
-        Video calling is still under development.
+        Your camera is currently off.
       </p>
     </section>
 
