@@ -1,3 +1,4 @@
+import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 
 const API_URL = "https://zippo-ai.onrender.com/api/chat";
 const API_BASE = "https://zippo-ai.onrender.com/api";
