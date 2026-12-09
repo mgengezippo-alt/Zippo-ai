@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-            - name: Install dependencies
+      - name: Install dependencies
         run: npm install
 
       - name: Build web app
@@ -55,7 +55,6 @@ jobs:
               manifest.write_text(content)
 
           print("Microphone permission added successfully")
-
           PY
 
       - name: Sync app files
