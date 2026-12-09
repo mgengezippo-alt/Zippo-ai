@@ -4,7 +4,6 @@ import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 const API_URL = "https://zippo-ai.onrender.com/api/chat";
 const API_BASE = "https://zippo-ai.onrender.com/api";
 
-// Supabase project connection
 const SUPABASE_URL = "https://coninfldumhxnrkiamyz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_mCvlr2J_Yz_LPyU9JGDQsA_mUsCSxO2";
@@ -12,6 +11,7 @@ const SUPABASE_PUBLISHABLE_KEY =
 let currentCompanion = "Alex";
 let conversationHistory = [];
 let sending = false;
+let voiceListening = false;
 
 let ownerAccessToken =
   localStorage.getItem("zippoOwnerAccessToken") || "";
@@ -24,14 +24,12 @@ let companionNames = {
   Sofia: localStorage.getItem("zippoSofiaName") || "Sofia"
 };
 
-// Voice state
-let voiceListening = false;
-
 const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
 const heading = document.getElementById("companionName");
 
-// General helpers
+// GENERAL HELPERS
+
 function getElement(id) {
   return document.getElementById(id);
 }
@@ -57,7 +55,8 @@ async function readResponse(response) {
   return data;
 }
 
-// Chat messages
+// CHAT MESSAGES
+
 function addMessage(text, type) {
   const p = document.createElement("p");
 
@@ -73,7 +72,8 @@ function addMessage(text, type) {
   return p;
 }
 
-// Companion names
+// COMPANION NAMES
+
 function updateNameDisplays() {
   if (getElement("alexDisplayName")) {
     getElement("alexDisplayName").textContent = getDisplayName("Alex");
@@ -121,11 +121,17 @@ function saveCompanionNames() {
   setText("settingsMessage", "Your companion names have been saved!");
 }
 
-function selectCompanion(name) {
+function selectCompanion(name, initialLoad = false) {
   if (!["Alex", "Sofia"].includes(name)) return;
 
-  stopVoiceInput();
-  stopSpeaking();
+  // Only stop voice when changing companions during an active recording.
+  if (!initialLoad && voiceListening) {
+    stopVoiceInput(true);
+  }
+
+  if (!initialLoad) {
+    stopSpeaking();
+  }
 
   currentCompanion = name;
   conversationHistory = [];
@@ -150,7 +156,8 @@ function setVoiceStatus(message) {
   setText("voiceStatus", message);
 }
 
-// Speak AI replies
+// SPEAK AI REPLIES
+
 function speakReply(text) {
   const speakCheckbox = getElement("speakReplies");
 
@@ -175,7 +182,9 @@ function speakReply(text) {
   const voices = window.speechSynthesis.getVoices();
 
   const matchingVoice =
-    voices.find(voice => voice.lang.toLowerCase() === language.toLowerCase()) ||
+    voices.find(voice =>
+      voice.lang.toLowerCase() === language.toLowerCase()
+    ) ||
     voices.find(voice =>
       voice.lang.toLowerCase().startsWith(
         language.split("-")[0].toLowerCase()
@@ -201,7 +210,8 @@ function speakReply(text) {
   window.speechSynthesis.speak(speech);
 }
 
-// Start native Android speech recognition
+// START NATIVE ANDROID SPEECH RECOGNITION
+
 async function startVoiceInput() {
   if (voiceListening || sending) return;
 
@@ -234,14 +244,15 @@ async function startVoiceInput() {
       return;
     }
 
-    voiceListening = true;
-    setVoiceStatus("Listening... Speak now.");
-
     const language =
       getElement("voiceLanguage")?.value || "en-ZA";
 
+    voiceListening = true;
+    setText("startVoiceButton", "Listening...");
+    setVoiceStatus("Listening... Speak now.");
+
     const result = await SpeechRecognition.start({
-      language: language,
+      language,
       maxResults: 1,
       prompt: "Speak to your ZIPPO AI companion",
       popup: true,
@@ -249,6 +260,7 @@ async function startVoiceInput() {
     });
 
     voiceListening = false;
+    setText("startVoiceButton", "🎤 Start Speaking");
 
     const spokenText = result.matches?.[0]?.trim();
 
@@ -266,16 +278,20 @@ async function startVoiceInput() {
 
   } catch (error) {
     voiceListening = false;
+    setText("startVoiceButton", "🎤 Start Speaking");
+
+    console.error("ZIPPO AI speech recognition error:", error);
 
     setVoiceStatus(
       "Voice error: " +
-      (error.message || "Please try again.")
+      (error?.message || String(error) || "Please try again.")
     );
   }
 }
 
-// Stop native Android speech recognition
-async function stopVoiceInput() {
+// STOP NATIVE SPEECH RECOGNITION
+
+async function stopVoiceInput(silent = false) {
   try {
     const status = await SpeechRecognition.isListening();
 
@@ -283,14 +299,19 @@ async function stopVoiceInput() {
       await SpeechRecognition.stop();
     }
   } catch (error) {
-    // Recognition may already have stopped.
+    console.warn("Speech recognition stop:", error);
   }
 
   voiceListening = false;
-  setVoiceStatus("Microphone stopped.");
+  setText("startVoiceButton", "🎤 Start Speaking");
+
+  if (!silent) {
+    setVoiceStatus("Microphone stopped.");
+  }
 }
 
-// Stop AI voice
+// STOP AI VOICE
+
 function stopSpeaking() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
@@ -299,7 +320,8 @@ function stopSpeaking() {
   setVoiceStatus("AI voice stopped.");
 }
 
-// Send messages to ZIPPO AI
+// SEND MESSAGES
+
 async function sendMessage() {
   if (!input || !messages) return;
 
@@ -358,7 +380,8 @@ async function sendMessage() {
   }
 }
 
-// Video call preview
+// VIDEO CALL PREVIEW
+
 function previewCall() {
   setText(
     "videoMessage",
@@ -367,6 +390,7 @@ function previewCall() {
 }
 
 // OWNER LOGIN
+
 function showOwnerLogin() {
   const section = getElement("ownerLoginSection");
   if (section) section.hidden = false;
@@ -450,7 +474,8 @@ async function ownerLogin() {
   }
 }
 
-// Refresh expired owner access tokens
+// REFRESH OWNER TOKEN
+
 async function refreshOwnerToken() {
   if (!ownerRefreshToken) return false;
 
@@ -481,7 +506,8 @@ async function refreshOwnerToken() {
   }
 }
 
-// Secure owner requests
+// SECURE OWNER REQUESTS
+
 async function ownerRequest(path, options = {}, retry = true) {
   if (!ownerAccessToken) {
     throw new Error("Please log in as the owner first.");
@@ -511,6 +537,7 @@ async function ownerRequest(path, options = {}, retry = true) {
 }
 
 // OWNER ADMIN PANEL
+
 async function loadAdminPersonalities() {
   const list = getElement("adminPersonalities");
 
@@ -573,6 +600,7 @@ async function loadAdminPersonalities() {
 
       const saveButton = document.createElement("button");
       saveButton.textContent = "Save changes";
+
       saveButton.addEventListener("click", async () => {
         try {
           await ownerRequest(
@@ -598,6 +626,7 @@ async function loadAdminPersonalities() {
 
       const activateButton = document.createElement("button");
       activateButton.textContent = "Make active";
+
       activateButton.addEventListener("click", async () => {
         try {
           await ownerRequest(
@@ -617,6 +646,7 @@ async function loadAdminPersonalities() {
 
       const deleteButton = document.createElement("button");
       deleteButton.textContent = "Delete";
+
       deleteButton.addEventListener("click", async () => {
         if (!confirm("Are you sure you want to delete this personality?")) {
           return;
@@ -656,7 +686,8 @@ async function loadAdminPersonalities() {
   }
 }
 
-// Create a new personality
+// CREATE PERSONALITY
+
 async function createPersonality() {
   const companion = getElement("personalityCompanion")?.value;
   const name = getElement("personalityName")?.value.trim();
@@ -708,6 +739,7 @@ async function createPersonality() {
 }
 
 // OWNER LOGOUT
+
 function ownerLogout() {
   ownerAccessToken = "";
   ownerRefreshToken = "";
@@ -725,11 +757,31 @@ function ownerLogout() {
   setText("adminMessage", "");
 }
 
-// Initialise ZIPPO AI
-updateNameDisplays();
-selectCompanion("Alex");
+// MAKE HTML BUTTON FUNCTIONS AVAILABLE AFTER ESBUILD
 
-// Restore owner panel if session exists
+Object.assign(window, {
+  selectCompanion,
+  saveCompanionNames,
+  startVoiceInput,
+  stopVoiceInput,
+  stopSpeaking,
+  sendMessage,
+  previewCall,
+  showOwnerLogin,
+  hideOwnerLogin,
+  ownerLogin,
+  loadAdminPersonalities,
+  createPersonality,
+  ownerLogout
+});
+
+// INITIALISE ZIPPO AI
+
+updateNameDisplays();
+selectCompanion("Alex", true);
+
+// RESTORE OWNER PANEL IF SESSION EXISTS
+
 if (ownerAccessToken) {
   const adminPanel = getElement("ownerAdminPanel");
 
