@@ -11,7 +11,11 @@ const SUPABASE_PUBLISHABLE_KEY =
 let currentCompanion = "Alex";
 let conversationHistory = [];
 let sending = false;
+
 let voiceListening = false;
+let handsFreeMode = false;
+let voiceSessionId = 0;
+let voiceRestartTimer = null;
 
 let ownerAccessToken =
   localStorage.getItem("zippoOwnerAccessToken") || "";
@@ -124,8 +128,7 @@ function saveCompanionNames() {
 function selectCompanion(name, initialLoad = false) {
   if (!["Alex", "Sofia"].includes(name)) return;
 
-  // Only stop voice when changing companions during an active recording.
-  if (!initialLoad && voiceListening) {
+  if (!initialLoad && (voiceListening || handsFreeMode)) {
     stopVoiceInput(true);
   }
 
@@ -149,22 +152,63 @@ function selectCompanion(name, initialLoad = false) {
 }
 
 // =================================
-// ZIPPO AI VOICE ENGINE
+// ZIPPO AI HANDS-FREE VOICE ENGINE
 // =================================
 
 function setVoiceStatus(message) {
   setText("voiceStatus", message);
 }
 
+function updateVoiceButtons() {
+  setText(
+    "startVoiceButton",
+    handsFreeMode ? "🎤 Conversation Active" : "🎤 Start Speaking"
+  );
+
+  setText(
+    "stopVoiceButton",
+    handsFreeMode ? "Stop Conversation" : "Stop Speaking"
+  );
+}
+
+function scheduleVoiceListening(sessionId) {
+  if (!handsFreeMode || sessionId !== voiceSessionId) return;
+
+  clearTimeout(voiceRestartTimer);
+
+  setVoiceStatus("Your companion is ready to listen again...");
+
+  voiceRestartTimer = setTimeout(() => {
+    if (!handsFreeMode || sessionId !== voiceSessionId) return;
+
+    listenForNextTurn(sessionId);
+  }, 900);
+}
+
 // SPEAK AI REPLIES
 
-function speakReply(text) {
+function speakReply(text, onFinished) {
   const speakCheckbox = getElement("speakReplies");
 
-  if (!speakCheckbox || !speakCheckbox.checked) return;
+  let finished = false;
+
+  function finishSpeaking() {
+    if (finished) return;
+    finished = true;
+
+    if (typeof onFinished === "function") {
+      onFinished();
+    }
+  }
+
+  if (!speakCheckbox || !speakCheckbox.checked) {
+    finishSpeaking();
+    return;
+  }
 
   if (!("speechSynthesis" in window)) {
     setVoiceStatus("Voice playback is not supported on this device.");
+    finishSpeaking();
     return;
   }
 
@@ -200,21 +244,31 @@ function speakReply(text) {
   };
 
   speech.onend = () => {
-    setVoiceStatus("AI finished speaking. You can talk again.");
+    setVoiceStatus("AI finished speaking.");
+
+    finishSpeaking();
   };
 
   speech.onerror = () => {
     setVoiceStatus("Could not play the AI voice.");
+
+    finishSpeaking();
   };
 
   window.speechSynthesis.speak(speech);
 }
 
-// START NATIVE ANDROID SPEECH RECOGNITION
+// START HANDS-FREE CONVERSATION
 
 async function startVoiceInput() {
-  if (voiceListening || sending) return;
+  if (handsFreeMode || voiceListening || sending) return;
 
+  handsFreeMode = true;
+  voiceSessionId++;
+
+  const sessionId = voiceSessionId;
+
+  updateVoiceButtons();
   stopSpeaking();
 
   try {
@@ -223,10 +277,9 @@ async function startVoiceInput() {
     const availability = await SpeechRecognition.available();
 
     if (!availability.available) {
-      setVoiceStatus(
+      throw new Error(
         "Speech recognition is unavailable on this device."
       );
-      return;
     }
 
     let permission = await SpeechRecognition.checkPermissions();
@@ -238,17 +291,48 @@ async function startVoiceInput() {
     }
 
     if (permission.speechRecognition !== "granted") {
-      setVoiceStatus(
+      throw new Error(
         "Microphone permission was not granted. Check Android settings."
       );
-      return;
     }
 
+    if (!handsFreeMode || sessionId !== voiceSessionId) return;
+
+    setVoiceStatus(
+      "Hands-free conversation started. Speak when the microphone opens."
+    );
+
+    await listenForNextTurn(sessionId);
+
+  } catch (error) {
+    if (sessionId !== voiceSessionId) return;
+
+    console.error("ZIPPO AI voice startup error:", error);
+
+    handsFreeMode = false;
+    voiceListening = false;
+
+    updateVoiceButtons();
+
+    setVoiceStatus(
+      "Voice error: " +
+      (error?.message || String(error) || "Please try again.")
+    );
+  }
+}
+
+// LISTEN FOR THE NEXT USER MESSAGE
+
+async function listenForNextTurn(sessionId) {
+  if (!handsFreeMode || sessionId !== voiceSessionId) return;
+  if (voiceListening || sending) return;
+
+  try {
     const language =
       getElement("voiceLanguage")?.value || "en-ZA";
 
     voiceListening = true;
-    setText("startVoiceButton", "Listening...");
+
     setVoiceStatus("Listening... Speak now.");
 
     const result = await SpeechRecognition.start({
@@ -260,38 +344,52 @@ async function startVoiceInput() {
     });
 
     voiceListening = false;
-    setText("startVoiceButton", "🎤 Start Speaking");
+
+    if (!handsFreeMode || sessionId !== voiceSessionId) return;
 
     const spokenText = result.matches?.[0]?.trim();
 
     if (!spokenText) {
-      setVoiceStatus("No speech detected. Please try again.");
+      setVoiceStatus("I didn't hear anything. Listening again...");
+      scheduleVoiceListening(sessionId);
       return;
     }
 
     if (input) {
       input.value = spokenText;
+
       setVoiceStatus("You said: " + spokenText);
 
       await sendMessage();
+    } else {
+      setVoiceStatus("Chat input is unavailable.");
+      scheduleVoiceListening(sessionId);
     }
 
   } catch (error) {
     voiceListening = false;
-    setText("startVoiceButton", "🎤 Start Speaking");
 
-    console.error("ZIPPO AI speech recognition error:", error);
+    if (!handsFreeMode || sessionId !== voiceSessionId) return;
+
+    console.error("ZIPPO AI recognition error:", error);
 
     setVoiceStatus(
-      "Voice error: " +
-      (error?.message || String(error) || "Please try again.")
+      "Listening error: " +
+      (error?.message || String(error))
     );
+
+    scheduleVoiceListening(sessionId);
   }
 }
 
-// STOP NATIVE SPEECH RECOGNITION
+// STOP HANDS-FREE CONVERSATION
 
 async function stopVoiceInput(silent = false) {
+  handsFreeMode = false;
+  voiceSessionId++;
+
+  clearTimeout(voiceRestartTimer);
+
   try {
     const status = await SpeechRecognition.isListening();
 
@@ -303,10 +401,11 @@ async function stopVoiceInput(silent = false) {
   }
 
   voiceListening = false;
-  setText("startVoiceButton", "🎤 Start Speaking");
+
+  updateVoiceButtons();
 
   if (!silent) {
-    setVoiceStatus("Microphone stopped.");
+    setVoiceStatus("Your voice conversation has ended.");
   }
 }
 
@@ -362,8 +461,6 @@ async function sendMessage() {
     loading.remove();
     addMessage(data.reply, "ai");
 
-    speakReply(data.reply);
-
     conversationHistory.push(
       { role: "user", text: message },
       { role: "model", text: data.reply }
@@ -371,8 +468,19 @@ async function sendMessage() {
 
     conversationHistory = conversationHistory.slice(-12);
 
+    speakReply(data.reply, () => {
+      if (handsFreeMode) {
+        scheduleVoiceListening(voiceSessionId);
+      }
+    });
+
   } catch (error) {
     loading.textContent = "Error: " + error.message;
+
+    if (handsFreeMode) {
+      scheduleVoiceListening(voiceSessionId);
+    }
+
   } finally {
     sending = false;
     input.disabled = false;
@@ -771,13 +879,13 @@ Object.assign(window, {
   hideOwnerLogin,
   ownerLogin,
   loadAdminPersonalities,
-  createPersonality,
-  ownerLogout
+  createPersonality
 });
 
 // INITIALISE ZIPPO AI
 
 updateNameDisplays();
+updateVoiceButtons();
 selectCompanion("Alex", true);
 
 // RESTORE OWNER PANEL IF SESSION EXISTS
