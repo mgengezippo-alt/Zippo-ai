@@ -10,13 +10,21 @@ const SUPABASE_PUBLISHABLE_KEY =
 let currentCompanion = "Alex";
 let conversationHistory = [];
 let sending = false;
-let ownerAccessToken = localStorage.getItem("zippoOwnerAccessToken") || "";
-let ownerRefreshToken = localStorage.getItem("zippoOwnerRefreshToken") || "";
+
+let ownerAccessToken =
+  localStorage.getItem("zippoOwnerAccessToken") || "";
+
+let ownerRefreshToken =
+  localStorage.getItem("zippoOwnerRefreshToken") || "";
 
 let companionNames = {
   Alex: localStorage.getItem("zippoAlexName") || "Alex",
   Sofia: localStorage.getItem("zippoSofiaName") || "Sofia"
 };
+
+// Voice state
+let voiceRecognition = null;
+let voiceListening = false;
 
 const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
@@ -56,8 +64,10 @@ function addMessage(text, type) {
     ? "You: " + text
     : getDisplayName(currentCompanion) + ": " + text;
 
-  messages.appendChild(p);
-  messages.scrollTop = messages.scrollHeight;
+  if (messages) {
+    messages.appendChild(p);
+    messages.scrollTop = messages.scrollHeight;
+  }
 
   return p;
 }
@@ -113,6 +123,9 @@ function saveCompanionNames() {
 function selectCompanion(name) {
   if (!["Alex", "Sofia"].includes(name)) return;
 
+  stopVoiceInput();
+  stopSpeaking();
+
   currentCompanion = name;
   conversationHistory = [];
 
@@ -123,11 +136,167 @@ function selectCompanion(name) {
   if (messages) messages.innerHTML = "";
 
   const greeting =
-    name === "Alex"
-      ? "Sawubona! I'm " + getDisplayName("Alex") + ". Unjani?"
-      : "Sawubona! I'm " + getDisplayName("Sofia") + ". Unjani?";
+    "Sawubona! I'm " + getDisplayName(name) + ". Unjani?";
 
   addMessage(greeting, "ai");
+}
+
+// =================================
+// ZIPPO AI VOICE ENGINE
+// =================================
+
+function setVoiceStatus(message) {
+  setText("voiceStatus", message);
+}
+
+// Speak AI replies
+function speakReply(text) {
+  const speakCheckbox = getElement("speakReplies");
+
+  if (!speakCheckbox || !speakCheckbox.checked) return;
+
+  if (!("speechSynthesis" in window)) {
+    setVoiceStatus("Voice playback is not supported on this device.");
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const language =
+    getElement("voiceLanguage")?.value || "en-ZA";
+
+  const speech = new SpeechSynthesisUtterance(text);
+
+  speech.lang = language;
+  speech.rate = 1;
+  speech.pitch = currentCompanion === "Sofia" ? 1.05 : 0.95;
+
+  const voices = window.speechSynthesis.getVoices();
+
+  const matchingVoice =
+    voices.find(voice => voice.lang.toLowerCase() === language.toLowerCase()) ||
+    voices.find(voice =>
+      voice.lang.toLowerCase().startsWith(
+        language.split("-")[0].toLowerCase()
+      )
+    );
+
+  if (matchingVoice) {
+    speech.voice = matchingVoice;
+  }
+
+  speech.onstart = () => {
+    setVoiceStatus(getDisplayName(currentCompanion) + " is speaking...");
+  };
+
+  speech.onend = () => {
+    setVoiceStatus("AI finished speaking. You can talk again.");
+  };
+
+  speech.onerror = () => {
+    setVoiceStatus("Could not play the AI voice.");
+  };
+
+  window.speechSynthesis.speak(speech);
+}
+
+// Start microphone
+function startVoiceInput() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    setVoiceStatus(
+      "Speech recognition is not supported here. " +
+      "Try using your Android keyboard microphone."
+    );
+    return;
+  }
+
+  if (voiceListening || sending) return;
+
+  stopSpeaking();
+
+  voiceRecognition = new SpeechRecognition();
+
+  voiceRecognition.lang =
+    getElement("voiceLanguage")?.value || "en-ZA";
+
+  voiceRecognition.continuous = false;
+  voiceRecognition.interimResults = false;
+  voiceRecognition.maxAlternatives = 1;
+
+  voiceRecognition.onstart = () => {
+    voiceListening = true;
+    setVoiceStatus("Listening... Speak now.");
+  };
+
+  voiceRecognition.onresult = event => {
+    const spokenText =
+      event.results[0][0].transcript.trim();
+
+    if (!spokenText) {
+      setVoiceStatus("No speech detected. Try again.");
+      return;
+    }
+
+    if (input) {
+      input.value = spokenText;
+      setVoiceStatus("You said: " + spokenText);
+      sendMessage();
+    }
+  };
+
+  voiceRecognition.onerror = event => {
+    voiceListening = false;
+
+    const errorMessages = {
+      "not-allowed": "Please allow microphone permission.",
+      "no-speech": "No speech detected. Please try again.",
+      "network": "Speech service network error. Please try again.",
+      "audio-capture": "No microphone was found."
+    };
+
+    setVoiceStatus(
+      errorMessages[event.error] ||
+      "Microphone error: " + event.error
+    );
+  };
+
+  voiceRecognition.onend = () => {
+    voiceListening = false;
+  };
+
+  try {
+    voiceRecognition.start();
+  } catch (error) {
+    voiceListening = false;
+    setVoiceStatus("Could not start microphone. Please try again.");
+  }
+}
+
+// Stop microphone
+function stopVoiceInput() {
+  if (voiceRecognition && voiceListening) {
+    try {
+      voiceRecognition.stop();
+    } catch (error) {
+      // Recognition may already have stopped.
+    }
+  }
+
+  voiceListening = false;
+  setVoiceStatus("Microphone stopped.");
+}
+
+// Stop AI voice
+function stopSpeaking() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  setVoiceStatus("AI voice stopped.");
 }
 
 // Send messages to ZIPPO AI
@@ -170,6 +339,9 @@ async function sendMessage() {
 
     loading.remove();
     addMessage(data.reply, "ai");
+
+    // Speak the AI reply
+    speakReply(data.reply);
 
     conversationHistory.push(
       { role: "user", text: message },
@@ -310,7 +482,7 @@ async function refreshOwnerToken() {
   }
 }
 
-// Secure request to owner-only backend endpoints
+// Secure owner requests
 async function ownerRequest(path, options = {}, retry = true) {
   if (!ownerAccessToken) {
     throw new Error("Please log in as the owner first.");
@@ -558,7 +730,7 @@ function ownerLogout() {
 updateNameDisplays();
 selectCompanion("Alex");
 
-// Restore the owner panel if a saved session exists
+// Restore owner panel if session exists
 if (ownerAccessToken) {
   const adminPanel = getElement("ownerAdminPanel");
 
