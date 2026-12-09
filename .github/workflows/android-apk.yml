@@ -25,10 +25,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install dependencies
+            - name: Install dependencies
         run: npm install
-        
-              - name: Build web app
+
+      - name: Build web app
         run: npm run build
 
       - name: Create Android project
