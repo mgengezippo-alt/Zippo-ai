@@ -1,3 +1,4 @@
+
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 
 const API_URL = "https://zippo-ai.onrender.com/api/chat";
@@ -24,7 +25,6 @@ let companionNames = {
 };
 
 // Voice state
-let voiceRecognition = null;
 let voiceListening = false;
 
 const messages = document.getElementById("messages");
@@ -201,90 +201,89 @@ function speakReply(text) {
   window.speechSynthesis.speak(speech);
 }
 
-// Start microphone
-function startVoiceInput() {
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    setVoiceStatus(
-      "Speech recognition is not supported here. " +
-      "Try using your Android keyboard microphone."
-    );
-    return;
-  }
-
+// Start native Android speech recognition
+async function startVoiceInput() {
   if (voiceListening || sending) return;
 
   stopSpeaking();
 
-  voiceRecognition = new SpeechRecognition();
+  try {
+    setVoiceStatus("Checking speech recognition...");
 
-  voiceRecognition.lang =
-    getElement("voiceLanguage")?.value || "en-ZA";
+    const availability = await SpeechRecognition.available();
 
-  voiceRecognition.continuous = false;
-  voiceRecognition.interimResults = false;
-  voiceRecognition.maxAlternatives = 1;
+    if (!availability.available) {
+      setVoiceStatus(
+        "Speech recognition is unavailable on this device."
+      );
+      return;
+    }
 
-  voiceRecognition.onstart = () => {
+    let permission = await SpeechRecognition.checkPermissions();
+
+    if (permission.speechRecognition !== "granted") {
+      setVoiceStatus("Requesting microphone permission...");
+
+      permission = await SpeechRecognition.requestPermissions();
+    }
+
+    if (permission.speechRecognition !== "granted") {
+      setVoiceStatus(
+        "Microphone permission was not granted. Check Android settings."
+      );
+      return;
+    }
+
     voiceListening = true;
     setVoiceStatus("Listening... Speak now.");
-  };
 
-  voiceRecognition.onresult = event => {
-    const spokenText =
-      event.results[0][0].transcript.trim();
+    const language =
+      getElement("voiceLanguage")?.value || "en-ZA";
+
+    const result = await SpeechRecognition.start({
+      language: language,
+      maxResults: 1,
+      prompt: "Speak to your ZIPPO AI companion",
+      popup: true,
+      partialResults: false
+    });
+
+    voiceListening = false;
+
+    const spokenText = result.matches?.[0]?.trim();
 
     if (!spokenText) {
-      setVoiceStatus("No speech detected. Try again.");
+      setVoiceStatus("No speech detected. Please try again.");
       return;
     }
 
     if (input) {
       input.value = spokenText;
       setVoiceStatus("You said: " + spokenText);
-      sendMessage();
+
+      await sendMessage();
     }
-  };
 
-  voiceRecognition.onerror = event => {
-    voiceListening = false;
-
-    const errorMessages = {
-      "not-allowed": "Please allow microphone permission.",
-      "no-speech": "No speech detected. Please try again.",
-      "network": "Speech service network error. Please try again.",
-      "audio-capture": "No microphone was found."
-    };
-
-    setVoiceStatus(
-      errorMessages[event.error] ||
-      "Microphone error: " + event.error
-    );
-  };
-
-  voiceRecognition.onend = () => {
-    voiceListening = false;
-  };
-
-  try {
-    voiceRecognition.start();
   } catch (error) {
     voiceListening = false;
-    setVoiceStatus("Could not start microphone. Please try again.");
+
+    setVoiceStatus(
+      "Voice error: " +
+      (error.message || "Please try again.")
+    );
   }
 }
 
-// Stop microphone
-function stopVoiceInput() {
-  if (voiceRecognition && voiceListening) {
-    try {
-      voiceRecognition.stop();
-    } catch (error) {
-      // Recognition may already have stopped.
+// Stop native Android speech recognition
+async function stopVoiceInput() {
+  try {
+    const status = await SpeechRecognition.isListening();
+
+    if (status.listening) {
+      await SpeechRecognition.stop();
     }
+  } catch (error) {
+    // Recognition may already have stopped.
   }
 
   voiceListening = false;
@@ -341,7 +340,6 @@ async function sendMessage() {
     loading.remove();
     addMessage(data.reply, "ai");
 
-    // Speak the AI reply
     speakReply(data.reply);
 
     conversationHistory.push(
