@@ -19,19 +19,15 @@
     }
 
     .call-avatar {
-      width: 125px;
-      height: 125px;
+      width: 180px;
+      height: 180px;
       margin: 20px auto;
       border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 42px;
-      font-weight: bold;
-      color: #f5e9d0;
-      background: linear-gradient(145deg, #b99a5b, #292033);
+      display: block;
+      object-fit: cover;
       border: 3px solid #b99a5b;
       box-shadow: 0 0 25px rgba(185,154,91,0.3);
+      background: #292033;
     }
 
     .call-camera {
@@ -130,11 +126,14 @@
       <h2>🎥 ZIPPO AI VIDEO CALL</h2>
       <p>Meet your AI companion face to face.</p>
 
-      <div class="call-avatar" id="callAvatar">
-        AI
-      </div>
+      <img
+        id="callAvatar"
+        class="call-avatar"
+        src="zippo-alex-portrait.png"
+        alt="ZIPPO AI companion Alex"
+      >
 
-      <h3 id="callCompanionName">Your AI Companion</h3>
+      <h3 id="callCompanionName">Alex</h3>
 
       <p>YOUR AI. YOUR WORLD.</p>
 
@@ -328,7 +327,7 @@
   <script src="app.bundle.js"></script>
 
   <script>
-    // Display the selected companion's name on the call screen.
+    // Automatically display the selected companion's portrait.
     function updateCallCompanionDisplay() {
       const selected = document.getElementById("companionName");
       const callName = document.getElementById("callCompanionName");
@@ -336,22 +335,54 @@
 
       if (!selected || !callName || !avatar) return;
 
-      const name = selected.textContent.replace(" AI companion", "");
+      const name = selected.textContent
+        .replace(" AI companion", "")
+        .trim();
+
       callName.textContent = name;
 
-      avatar.textContent = name.charAt(0).toUpperCase() || "AI";
+      const alexName =
+        localStorage.getItem("zippoAlexName") || "Alex";
+
+      const sofiaName =
+        localStorage.getItem("zippoSofiaName") || "Sofia";
+
+      if (name === sofiaName) {
+        avatar.src = "zippo-sofia-portrait.png";
+        avatar.alt = "ZIPPO AI companion " + name;
+      } else {
+        avatar.src = "zippo-alex-portrait.png";
+        avatar.alt = "ZIPPO AI companion " + name;
+      }
     }
 
-    document.addEventListener("DOMContentLoaded", updateCallCompanionDisplay);
+    // Set the correct portrait when the page loads.
+    updateCallCompanionDisplay();
 
-    const companionObserver = new MutationObserver(updateCallCompanionDisplay);
-    const companionHeading = document.getElementById("companionName");
+    // Watch for companion changes.
+    const companionObserver = new MutationObserver(
+      updateCallCompanionDisplay
+    );
+
+    const companionHeading =
+      document.getElementById("companionName");
 
     if (companionHeading) {
       companionObserver.observe(companionHeading, {
         childList: true,
         characterData: true,
         subtree: true
+      });
+    }
+
+    // Update the portrait after custom names are saved.
+    const saveNamesButton = document.querySelector(
+      'button[onclick="saveCompanionNames()"]'
+    );
+
+    if (saveNamesButton) {
+      saveNamesButton.addEventListener("click", () => {
+        setTimeout(updateCallCompanionDisplay, 100);
       });
     }
   </script>
