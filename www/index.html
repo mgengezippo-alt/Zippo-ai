@@ -13,7 +13,7 @@
   <header class="header">
     <h1>Z ZIPPO AI</h1>
     <p>Your AI companion</p>
-    <p>YOUR AI. YOUR WORLD. 100% FREE. NO ADS. NO SUBSCRIPTIONS.</p>
+    <p>YOUR AI. YOUR WORLD.</p>
   </header>
 
   <main class="container">
@@ -42,25 +42,14 @@
       <p>Give your AI companions their own names.</p>
 
       <label for="alexNameInput">Male companion name</label>
-      <input
-        id="alexNameInput"
-        type="text"
-        placeholder="Enter a name"
-        maxlength="25"
-      >
+      <input id="alexNameInput" type="text"
+        placeholder="Enter a name" maxlength="25">
 
       <label for="sofiaNameInput">Female companion name</label>
-      <input
-        id="sofiaNameInput"
-        type="text"
-        placeholder="Enter a name"
-        maxlength="25"
-      >
+      <input id="sofiaNameInput" type="text"
+        placeholder="Enter a name" maxlength="25">
 
-      <button onclick="saveCompanionNames()">
-        Save Names
-      </button>
-
+      <button onclick="saveCompanionNames()">Save Names</button>
       <p id="settingsMessage"></p>
     </section>
 
@@ -75,6 +64,58 @@
         <input id="messageInput" placeholder="Type a message...">
         <button onclick="sendMessage()">Send</button>
       </div>
+    </section>
+
+    <!-- ZIPPO AI VOICE -->
+    <section class="companions voice-section">
+      <h2>🎙️ TALK TO YOUR AI</h2>
+      <p>Speak to your companion using your microphone.</p>
+
+      <label for="voiceLanguage">Voice language</label>
+      <select id="voiceLanguage">
+        <option value="en-ZA">English (South Africa)</option>
+        <option value="zu-ZA">isiZulu</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="en-US">English (US)</option>
+      </select>
+
+      <div class="voice-controls">
+        <button
+          type="button"
+          id="startVoiceButton"
+          onclick="startVoiceInput()"
+        >
+          🎤 Start Speaking
+        </button>
+
+        <button
+          type="button"
+          id="stopVoiceButton"
+          onclick="stopVoiceInput()"
+        >
+          Stop Listening
+        </button>
+      </div>
+
+      <label>
+        <input
+          type="checkbox"
+          id="speakReplies"
+          checked
+        >
+        Let my AI companion speak replies aloud
+      </label>
+
+      <button
+        type="button"
+        onclick="stopSpeaking()"
+      >
+        🔇 Stop AI Voice
+      </button>
+
+      <p id="voiceStatus">
+        Voice is ready. Press Start Speaking.
+      </p>
     </section>
 
     <section class="video">
@@ -101,28 +142,17 @@
         <h3>OWNER LOGIN</h3>
 
         <label for="ownerEmail">Owner email address</label>
-        <input
-          id="ownerEmail"
-          type="email"
+        <input id="ownerEmail" type="email"
           placeholder="Enter owner email"
-          autocomplete="username"
-        >
+          autocomplete="username">
 
         <label for="ownerPassword">Owner password</label>
-        <input
-          id="ownerPassword"
-          type="password"
+        <input id="ownerPassword" type="password"
           placeholder="Enter owner password"
-          autocomplete="current-password"
-        >
+          autocomplete="current-password">
 
-        <button type="button" onclick="ownerLogin()">
-          Sign In
-        </button>
-
-        <button type="button" onclick="hideOwnerLogin()">
-          Cancel
-        </button>
+        <button type="button" onclick="ownerLogin()">Sign In</button>
+        <button type="button" onclick="hideOwnerLogin()">Cancel</button>
 
         <p id="ownerLoginMessage"></p>
       </div>
@@ -134,67 +164,37 @@
 
         <h3>Create a personality</h3>
 
-        <label for="personalityCompanion">
-          Choose companion
-        </label>
-
+        <label for="personalityCompanion">Choose companion</label>
         <select id="personalityCompanion">
           <option value="Alex">Alex</option>
           <option value="Sofia">Sofia</option>
         </select>
 
-        <label for="personalityName">
-          Personality name
-        </label>
+        <label for="personalityName">Personality name</label>
+        <input id="personalityName" type="text"
+          placeholder="Enter personality name" maxlength="60">
 
-        <input
-          id="personalityName"
-          type="text"
-          placeholder="Enter personality name"
-          maxlength="60"
-        >
+        <label for="personalityDescription">Personality description</label>
+        <textarea id="personalityDescription"
+          placeholder="Describe this personality" rows="3"></textarea>
 
-        <label for="personalityDescription">
-          Personality description
-        </label>
-
-        <textarea
-          id="personalityDescription"
-          placeholder="Describe this personality"
-          rows="3"
-        ></textarea>
-
-        <label for="personalityInstructions">
-          AI instructions
-        </label>
-
-        <textarea
-          id="personalityInstructions"
+        <label for="personalityInstructions">AI instructions</label>
+        <textarea id="personalityInstructions"
           placeholder="Write instructions for this personality"
-          rows="5"
-        ></textarea>
+          rows="5"></textarea>
 
         <label>
-          <input
-            id="personalityAvailable"
-            type="checkbox"
-          >
+          <input id="personalityAvailable" type="checkbox">
           Publish personality for users
         </label>
 
-        <button
-          type="button"
-          onclick="createPersonality()"
-        >
+        <button type="button" onclick="createPersonality()">
           Create Personality
         </button>
 
         <h3>Manage personalities</h3>
 
-        <button
-          type="button"
-          onclick="loadAdminPersonalities()"
-        >
+        <button type="button" onclick="loadAdminPersonalities()">
           Refresh Personalities
         </button>
 
@@ -202,13 +202,7 @@
           <p>Your personalities will appear here.</p>
         </div>
 
-        <button
-          type="button"
-          onclick="ownerLogout()"
-        >
-          Log Out
-        </button>
-
+        <button type="button" onclick="ownerLogout()">Log Out</button>
         <p id="adminMessage"></p>
       </div>
     </section>
@@ -216,7 +210,7 @@
   </main>
 
   <footer>
-    ZIPPO AI · Your AI. Your World. · 100% FREE.
+    ZIPPO AI · Your AI. Your World.
   </footer>
 
   <script src="app.js"></script>
